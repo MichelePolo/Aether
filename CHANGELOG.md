@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.39](https://github.com/MichelePolo/Aether/compare/aether-core-v0.1.38...aether-core-v0.1.39) (2026-12-24)
+
+
+### Features
+
+* AETHER_ANTHROPIC_OAUTH=0 turns off the Claude login probe ([#173](https://github.com/MichelePolo/Aether/issues/173)) ([cd52def](https://github.com/MichelePolo/Aether/commit/cd52deff825f7add93183ee5444fe78ce4438ee1))
+
+
+### Bug Fixes
+
+* **deps:** bump the security group across 1 directory with 1 update ([#176](https://github.com/MichelePolo/Aether/issues/176)) ([919ccd1](https://github.com/MichelePolo/Aether/commit/919ccd1047e4cd80ecdd77911a3d3a8b7b72a3d1))
+
 ## [0.1.38](https://github.com/MichelePolo/Aether/compare/aether-core-v0.1.37...aether-core-v0.1.38) (2026-11-19)
 
 
