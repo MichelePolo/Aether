@@ -1,16 +1,19 @@
 #!/usr/bin/env bash
 # Starts a throwaway LLM Enterprise Gateway for the confinement check (see
 # docs/development.md#confinement-check), the way its installation guide does: the
-# released `lgw`, checked against SHA256SUMS, installs the gateway with the published
-# images; the fake Ollama goes behind it as a provider with one model; then a key for
-# Aether and an Admin API token that reads the key's receipts.
+# released `lgw`, checked against the SHA-256 pinned in the workflow, installs the
+# gateway with the published images (lgw pins them by digest); the fake Ollama goes
+# behind it as a provider with one model; then a key for Aether and an Admin API token
+# that reads the key's receipts.
 #
-# Everything lives in $CONFINE_DIR, outside the checkout that `lgw confine` mounts in
-# the container, and goes away with the runner. The secrets (the key, the token, the
-# installation's admin token) stay in files with mode 600 and are never printed.
+# Everything lives in $CONFINE_DIR (scripts/ci/confine-dir.sh), outside the checkout that
+# `lgw confine` mounts in the container; in CI it goes away with the runner. The secrets
+# (the key, the token, the installation's admin token) stay in files with mode 600 and
+# are never printed.
 #
 #   LGW_VERSION  the gateway release (required)
-#   CONFINE_DIR  default: $RUNNER_TEMP/aether-confine
+#   LGW_SHA256   the SHA-256 of that release's lgw, its line in SHA256SUMS (required)
+#   CONFINE_DIR  see scripts/ci/confine-dir.sh
 #   LGW_PORT     the gateway's public port, default 18480
 #   OLLAMA_PORT  the fake Ollama's port, default 11500
 #
@@ -18,11 +21,15 @@
 set -euo pipefail
 
 : "${LGW_VERSION:?set LGW_VERSION to the gateway release, for example 0.7.0}"
-dir=${CONFINE_DIR:-${RUNNER_TEMP:-/tmp}/aether-confine}
+: "${LGW_SHA256:?set LGW_SHA256 to the SHA-256 of lgw in that release}"
+repo=$(pwd)
+# shellcheck source=scripts/ci/confine-dir.sh
+. "$repo/scripts/ci/confine-dir.sh"
+confine_dir_create
+dir=$CONFINE_DIR
 port=${LGW_PORT:-18480}
 ollama_port=${OLLAMA_PORT:-11500}
 model=ci-model
-repo=$(pwd)
 
 mkdir -p "$dir/download"
 install -d -m 700 "$dir/secrets"
@@ -31,9 +38,9 @@ echo "== lgw $LGW_VERSION"
 (
   cd "$dir/download"
   base=https://github.com/MichelePolo/LLMEnterpriseGateway/releases/download/v$LGW_VERSION
+  rm -f lgw
   curl -fsSL -o lgw "$base/lgw"
-  curl -fsSL -o SHA256SUMS "$base/SHA256SUMS"
-  grep -E '  lgw$' SHA256SUMS | sha256sum -c -
+  echo "$LGW_SHA256  lgw" | sha256sum -c -
   chmod 755 lgw
 )
 # The folder name is the compose project's name: keep it specific.

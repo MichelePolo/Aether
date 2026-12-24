@@ -12,9 +12,11 @@
 # It needs a built bundle (`npm run build`), Docker and jq, and runs from the checkout.
 set -euo pipefail
 
-dir=${CONFINE_DIR:-${RUNNER_TEMP:-/tmp}/aether-confine}
+# shellcheck source=scripts/ci/confine-dir.sh
+. scripts/ci/confine-dir.sh
+confine_dir_check
 # shellcheck source=/dev/null
-. "$dir/confine.env"
+. "$CONFINE_DIR/confine.env"
 image=docker.io/library/node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e
 
 # AETHER_ANTHROPIC_OAUTH=0: the Claude login probe sends a request to Anthropic on boot
