@@ -10,10 +10,12 @@ import { detectAnthropicAuth } from './anthropic-auth';
 beforeEach(() => {
   querySpy.mockReset();
   delete process.env.ANTHROPIC_API_KEY;
+  delete process.env.AETHER_ANTHROPIC_OAUTH;
 });
 
 afterEach(() => {
   delete process.env.ANTHROPIC_API_KEY;
+  delete process.env.AETHER_ANTHROPIC_OAUTH;
 });
 
 describe('detectAnthropicAuth', () => {
@@ -23,6 +25,24 @@ describe('detectAnthropicAuth', () => {
   });
 
   it("returns 'apikey' when ANTHROPIC_API_KEY is set", async () => {
+    process.env.ANTHROPIC_API_KEY = 'sk-ant-test';
+    const result = await detectAnthropicAuth();
+    expect(result).toBe('apikey');
+    expect(querySpy).not.toHaveBeenCalled();
+  });
+
+  it("returns 'none' without probing when AETHER_ANTHROPIC_OAUTH=0", async () => {
+    process.env.AETHER_ANTHROPIC_OAUTH = '0';
+    querySpy.mockImplementation(() => (async function* () {
+      yield { type: 'assistant', message: { content: [{ type: 'text', text: 'pong' }] } };
+    })());
+    const result = await detectAnthropicAuth();
+    expect(result).toBe('none');
+    expect(querySpy).not.toHaveBeenCalled();
+  });
+
+  it("still returns 'apikey' with AETHER_ANTHROPIC_OAUTH=0 when ANTHROPIC_API_KEY is set", async () => {
+    process.env.AETHER_ANTHROPIC_OAUTH = '0';
     process.env.ANTHROPIC_API_KEY = 'sk-ant-test';
     const result = await detectAnthropicAuth();
     expect(result).toBe('apikey');

@@ -21,6 +21,7 @@ These are the environment variables the code actually reads:
 | `AETHER_MAX_TOOL_CALLS` | Max MCP tool calls executed per dispatch before further calls are rejected (raise for heavy file-reading sessions) | `25` |
 | `AETHER_DAEMON` | `1` marks the process as the background daemon: on listen it writes a daemon file (pid, host, port, start time) under `AETHER_DATA_DIR` | off |
 | `AETHER_SCHEDULER` | `0` disables starting the schedules runner on boot | on |
+| `AETHER_ANTHROPIC_OAUTH` | `0` turns off the Claude CLI login (OAuth): Aether no longer probes it, which sends a request to Anthropic on boot and on every provider refresh, and offers Anthropic only with `ANTHROPIC_API_KEY`. For deployments that must reach models only through a gateway | on |
 | `AETHER_BUILTIN_POOL_MAX` | Max size of the built-in MCP connection pool (positive integer; invalid values fall back to the default) | `8` |
 | `NODE_ENV` | `production` serves the prebuilt SPA from `dist/` instead of Vite | — |
 

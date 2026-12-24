@@ -12,6 +12,12 @@ export async function detectAnthropicAuth(): Promise<AuthMode> {
   if (typeof process.env.ANTHROPIC_API_KEY === 'string' && process.env.ANTHROPIC_API_KEY.length > 0) {
     return 'apikey';
   }
+  // The probe sends a request to Anthropic. AETHER_ANTHROPIC_OAUTH=0 turns the Claude
+  // login off, so a deployment that must reach models only through a gateway (an
+  // OpenAI-compatible endpoint) never contacts Anthropic on its own.
+  if (process.env.AETHER_ANTHROPIC_OAUTH === '0') {
+    return 'none';
+  }
 
   // Do not gate OAuth on an external `claude` command being on PATH. Explorer-
   // launched Windows apps inherit a different PATH from npm/Git Bash, while the
