@@ -27,18 +27,51 @@ export async function detectAnthropicAuth(): Promise<AuthMode> {
   return probeOk ? 'oauth' : 'none';
 }
 
+type ProbeEvent = { type?: string; subtype?: string; error?: unknown; is_error?: unknown };
+
+// Assistant errors that Anthropic returns only after it has accepted the credentials:
+// the login works, the request did not (a subscription over its usage limit, for
+// one). Login errors, 'unknown' and values added by later SDKs are negative.
+const ERRORS_AFTER_LOGIN = new Set([
+  'rate_limit',
+  'overloaded',
+  'server_error',
+  'invalid_request',
+  'model_not_found',
+  'max_output_tokens',
+]);
+
+// The SDK emits `system` messages (init, hooks) before it talks to Anthropic, so
+// the first event says nothing about the login: without credentials the stream is
+// `system/init`, then an `assistant` message with `error: 'authentication_failed'`,
+// then an error `result`. Only an answer from the model, or the turn's `result`,
+// decides; anything else keeps the probe waiting.
+function probeVerdict(msg: ProbeEvent): boolean | undefined {
+  switch (msg.type) {
+    case 'assistant':
+      return typeof msg.error !== 'string' || ERRORS_AFTER_LOGIN.has(msg.error);
+    case 'auth_status':
+      return typeof msg.error === 'string' ? false : undefined;
+    case 'result':
+      return msg.subtype === 'success' && msg.is_error !== true;
+    default:
+      return undefined;
+  }
+}
+
 async function probeOAuth(): Promise<boolean> {
   const aborter = new AbortController();
   const claudeCodeExecutable = resolveClaudeCodeExecutable();
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeoutPromise = new Promise<boolean>((resolve) => {
-    timer = setTimeout(() => {
-      aborter.abort();
-      resolve(false);
-    }, SDK_PROBE_TIMEOUT_MS);
+  // The first verdict wins. Leaving a `for await` loop runs the SDK's cleanup, which
+  // waits for the CLI to finish the turn and exit (seconds after the answer), so the
+  // verdict is settled before the loop is left and the CLI is then aborted.
+  let settle!: (ok: boolean) => void;
+  const verdict = new Promise<boolean>((resolve) => {
+    settle = resolve;
   });
+  const timer = setTimeout(() => settle(false), SDK_PROBE_TIMEOUT_MS);
 
-  const iterationPromise = (async (): Promise<boolean> => {
+  void (async () => {
     try {
       const iter = query({
         prompt: 'ping',
@@ -53,22 +86,22 @@ async function probeOAuth(): Promise<boolean> {
         },
       } as Parameters<typeof query>[0]);
       for await (const ev of iter) {
-        const msg = ev as { type?: string; error?: string };
-        if (msg.type === 'assistant' && typeof msg.error === 'string') {
-          return false;
+        const decided = probeVerdict(ev as ProbeEvent);
+        if (decided !== undefined) {
+          settle(decided);
+          break;
         }
-        return true;
       }
-      return false;
     } catch {
-      return false;
+      // An SDK error (no login, aborted, CLI missing) is a negative verdict.
     }
+    settle(false);
   })();
 
   try {
-    return await Promise.race([iterationPromise, timeoutPromise]);
+    return await verdict;
   } finally {
-    if (timer) clearTimeout(timer);
+    clearTimeout(timer);
     aborter.abort();
   }
 }
