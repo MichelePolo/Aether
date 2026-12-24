@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.40](https://github.com/MichelePolo/Aether/compare/aether-core-v0.1.39...aether-core-v0.1.40) (2026-12-24)
+
+
+### Bug Fixes
+
+* **deps:** bump the security group across 2 directories with 5 updates ([#177](https://github.com/MichelePolo/Aether/issues/177)) ([3cdb223](https://github.com/MichelePolo/Aether/commit/3cdb223eaccf6a32ba30d4cb5034e4ae60a59307))
+* **deps:** raise the glob and minimatch overrides, refresh the desktop lockfile ([#179](https://github.com/MichelePolo/Aether/issues/179)) ([2e5c3d1](https://github.com/MichelePolo/Aether/commit/2e5c3d13059b2fb629e0e1049e72d44489903e26))
+* the Claude login probe waits for a real answer ([#180](https://github.com/MichelePolo/Aether/issues/180)) ([7f252cb](https://github.com/MichelePolo/Aether/commit/7f252cb5f458b73f8efdb2b01fb78d367d8119cc))
+
 ## [0.1.39](https://github.com/MichelePolo/Aether/compare/aether-core-v0.1.38...aether-core-v0.1.39) (2026-12-24)
 
 
