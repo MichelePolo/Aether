@@ -68,3 +68,39 @@ jobs:
 
       - name: Smoke-test the production bundle
         run: npm run smoke:prod
+
+  confine:
+    # The confinement check (docs/development.md#confinement-check): Aether runs in a
+    # container whose only way out is a throwaway LLM Enterprise Gateway, and passes only
+    # if it reaches nothing else and the gateway's ledger shows every request served by a
+    # local model. Not a required check: it depends on the gateway's published release.
+    name: confine (lgw)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      # Update both together: LGW_SHA256 is the lgw line of the release's SHA256SUMS.
+      LGW_VERSION: 0.7.0
+      LGW_SHA256: 51f4fe54eb972d5b6cb2c217cc8e30173c150599d23a04485883b8caf2d24e8a
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Start a throwaway gateway
+        run: scripts/ci/gateway-up.sh
+
+      - name: Confinement check
+        run: scripts/ci/confine-check.sh
